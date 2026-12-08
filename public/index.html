@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Merry Christmas</title>
+<meta name="robots" content="noindex, nofollow">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Rye&family=Figtree:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#0f2a22;--bg2:#163a2f;--ink:#f6efe3;--soft:#c9d6cc}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:radial-gradient(120% 80% at 50% 0%,var(--bg2),var(--bg) 70%);background-color:var(--bg);color:var(--ink);font:17px/1.55 Figtree,system-ui,sans-serif;overflow-x:clip}
+#snow{position:fixed;inset:0;pointer-events:none;z-index:0}
+main{position:relative;z-index:1;min-height:100%;display:grid;place-items:center;align-content:center;padding:max(24px,env(safe-area-inset-top)) 18px max(28px,env(safe-area-inset-bottom))}
+section{width:min(100%,560px);text-align:center;animation:rise .7s ease both}
+@keyframes rise{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
+h1{font:400 clamp(32px,8vw,48px)/1.08 Rye,Georgia,serif;margin:0 0 10px}
+p{margin:0 0 14px;color:var(--soft)}
+.count{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin:16px 0 6px}
+.count div{background:color-mix(in srgb,var(--ink) 8%,transparent);border-radius:12px;padding:12px 4px;font:600 13px/1.2 Figtree,sans-serif;color:var(--soft)}
+.count strong{display:block;font:800 clamp(28px,7vw,38px)/1 Figtree,sans-serif;color:var(--ink);font-variant-numeric:tabular-nums}
+.small{font-size:13px;opacity:.85;margin-top:18px}
+@media(prefers-reduced-motion:reduce){section{animation:none}}
+</style>
+</head>
+<body>
+<canvas id="snow" aria-hidden="true"></canvas>
+<main>
+  <section aria-live="polite">
+    <h1 id="title">Not yet!</h1>
+    <p id="msg">Something is waiting under the tree. It opens on Christmas morning.</p>
+    <div class="count" id="count"></div>
+    <p class="small">No peeking. Santa is watching.</p>
+  </section>
+</main>
+<script>
+{
+const xmas = new Date(2026, 11, 25, 0, 0);
+const $ = id => document.getElementById(id);
+let reloading = false;
+function tick(){
+  let ms = Math.max(0, xmas - new Date());
+  if (ms === 0) {
+    $('title').textContent = 'Merry Christmas!';
+    $('msg').textContent = 'Your present is on its way. Just a moment...';
+    $('count').hidden = true;
+    if (!reloading) { reloading = true; setTimeout(() => location.replace(location.pathname + '?t=' + Date.now()), 20000); }
+    return;
+  }
+  const d = Math.floor(ms / 864e5); ms -= d * 864e5;
+  const h = Math.floor(ms / 36e5); ms -= h * 36e5;
+  const m = Math.floor(ms / 6e4); const s = Math.floor((ms - m * 6e4) / 1e3);
+  $('count').innerHTML = [[d,'days'],[h,'hours'],[m,'min'],[s,'sec']].map(([v,l]) => '<div><strong>' + v + '</strong>' + l + '</div>').join('');
+}
+setInterval(tick, 1000); tick();
+const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const sc = $('snow'), sx = sc.getContext('2d');
+let flakes = [], seed = 7;
+const rnd = () => (seed = seed * 16807 % 2147483647) / 2147483647;
+function sizeSnow(){ sc.width = innerWidth; sc.height = innerHeight; flakes = Array.from({length: Math.round(innerWidth / 14)}, () => ({x: rnd()*innerWidth, y: rnd()*innerHeight, r: 0.8 + rnd()*2.2, v: 0.3 + rnd()*0.8})); }
+addEventListener('resize', sizeSnow);
+function snow(){
+  sx.clearRect(0, 0, sc.width, sc.height); sx.fillStyle = 'rgba(255,255,255,.55)';
+  for (const f of flakes){ if (!reduce){ f.y += f.v; f.x += Math.sin(f.y / 40) * 0.3; if (f.y > sc.height) { f.y = -4; f.x = rnd()*sc.width; } } sx.beginPath(); sx.arc(f.x, f.y, f.r, 0, 6.283); sx.fill(); }
+  if (!reduce) requestAnimationFrame(snow);
+}
+sizeSnow(); snow();
+}
+</script>
+</body>
+</html>

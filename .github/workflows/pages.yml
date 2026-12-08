@@ -1,0 +1,56 @@
+name: Deploy site
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+  schedule:
+    # 11:00, 11:20 and 11:40 PM Central on Christmas Eve (UTC times)
+    - cron: "0 5 25 12 *"
+    - cron: "20 5 25 12 *"
+    - cron: "40 5 25 12 *"
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Decrypt and check the gift
+        env:
+          GIFT_KEY: ${{ secrets.GIFT_KEY }}
+        run: |
+          umask 077
+          printf '%s\n' "$GIFT_KEY" > "$RUNNER_TEMP/k"
+          openssl enc -d -aes-256-cbc -pbkdf2 -iter 200000 -md sha256 -in gift.enc -out "$RUNNER_TEMP/gift.tar" -pass file:"$RUNNER_TEMP/k"
+          rm -f "$RUNNER_TEMP/k"
+          echo "$(cat gift.sha256)  $RUNNER_TEMP/gift.tar" | sha256sum -c -
+      - name: Pick what to publish
+        run: |
+          mkdir _site
+          if [ "$(date -u +%s)" -ge "$(date -u -d '2026-12-25T05:00:00Z' +%s)" ]; then
+            tar -xf "$RUNNER_TEMP/gift.tar" -C _site
+            echo "Publishing the gift"
+          else
+            cp public/index.html _site/
+            echo "Publishing the countdown only"
+          fi
+          rm -f "$RUNNER_TEMP/gift.tar"
+          ls -la _site
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: _site
+      - id: deployment
+        uses: actions/deploy-pages@v4
